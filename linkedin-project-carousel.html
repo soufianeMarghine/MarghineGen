@@ -1,0 +1,1786 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarghineGen LinkedIn Carousel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-1: #f6f3ea;
+      --bg-2: #e8f2ee;
+      --ink: #10201b;
+      --ink-soft: #2d4840;
+      --brand: #e65f2b;
+      --brand-deep: #c74314;
+      --accent: #0c8f6a;
+      --card: rgba(255, 255, 255, 0.82);
+      --stroke: rgba(16, 32, 27, 0.12);
+      --shadow: 0 20px 55px rgba(16, 32, 27, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      color: var(--ink);
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      min-height: 100%;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(4px);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      width: 320px;
+      height: 320px;
+      left: -90px;
+      top: 40px;
+      background: radial-gradient(circle, rgba(230, 95, 43, 0.25), rgba(230, 95, 43, 0));
+    }
+
+    body::after {
+      width: 360px;
+      height: 360px;
+      right: -100px;
+      bottom: 20px;
+      background: radial-gradient(circle, rgba(12, 143, 106, 0.22), rgba(12, 143, 106, 0));
+    }
+
+    .deck {
+      position: relative;
+      z-index: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 14px 82px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+
+    .topbar .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 999px;
+      padding: 10px 16px;
+      backdrop-filter: blur(8px);
+      font-weight: 700;
+    }
+
+    .topbar img {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+      background: linear-gradient(145deg, #1f3a32, #122821);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .controls {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid var(--stroke);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 140ms ease, background-color 160ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: #ffffff;
+    }
+
+    .frame {
+      width: min(100%, 860px);
+      margin: 0 auto;
+      position: relative;
+      aspect-ratio: 4 / 5;
+      border-radius: 34px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      background: #fff;
+      border: 1px solid rgba(16, 32, 27, 0.14);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 58px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 18px;
+      opacity: 0;
+      transform: translateY(20px) scale(0.985);
+      pointer-events: none;
+      transition: opacity 320ms ease, transform 420ms ease;
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.72)),
+        repeating-linear-gradient(
+          135deg,
+          rgba(16, 32, 27, 0.03) 0,
+          rgba(16, 32, 27, 0.03) 3px,
+          transparent 3px,
+          transparent 18px
+        );
+    }
+
+    .slide-main {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--brand-deep);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: rgba(230, 95, 43, 0.12);
+      border: 1px solid rgba(230, 95, 43, 0.22);
+      border-radius: 999px;
+      padding: 8px 12px;
+    }
+
+    .chip::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--brand);
+      box-shadow: 0 0 0 4px rgba(230, 95, 43, 0.18);
+    }
+
+    h1,
+    h2 {
+      margin: 0;
+      font-family: "Bricolage Grotesque", "Segoe UI", sans-serif;
+      line-height: 1.03;
+      letter-spacing: -0.02em;
+    }
+
+    h1 {
+      font-size: clamp(42px, 5.2vw, 70px);
+      max-width: 10.5ch;
+    }
+
+    h2 {
+      font-size: clamp(32px, 4vw, 52px);
+      max-width: 13ch;
+    }
+
+    p {
+      margin: 0;
+      font-size: clamp(17px, 1.65vw, 25px);
+      line-height: 1.4;
+      color: var(--ink-soft);
+      max-width: 41ch;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 22px;
+      display: grid;
+      gap: 10px;
+      color: var(--ink-soft);
+      font-size: clamp(16px, 1.55vw, 22px);
+      line-height: 1.35;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 22px;
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .panel p {
+      font-size: clamp(15px, 1.3vw, 20px);
+      max-width: none;
+    }
+
+    .content-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 1.25fr 0.75fr;
+    }
+
+    .mini-card {
+      border: 1px solid var(--stroke);
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.9);
+      display: grid;
+      gap: 6px;
+    }
+
+    .mini-card strong {
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--brand-deep);
+    }
+
+    .mini-card span {
+      color: var(--ink-soft);
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .timeline {
+      margin: 0;
+      padding-left: 20px;
+      display: grid;
+      gap: 8px;
+      color: var(--ink-soft);
+      font-size: clamp(15px, 1.3vw, 19px);
+      line-height: 1.35;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .split-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .step-box {
+      border: 1px solid var(--stroke);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .step-box strong {
+      display: block;
+      color: var(--ink);
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .schema-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .schema-box {
+      border: 1px solid var(--stroke);
+      border-radius: 14px;
+      background: #fcfffd;
+      padding: 10px;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+    }
+
+    .schema-label {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--brand-deep);
+    }
+
+    .schema-code {
+      margin: 0;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #1d3a32;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .erd-card {
+      border: 1px solid var(--stroke);
+      border-radius: 14px;
+      background: #ffffff;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .erd-stage {
+      position: relative;
+      min-height: 155px;
+      background: linear-gradient(180deg, rgba(246, 251, 248, 0.9), rgba(255, 255, 255, 0.9));
+      border: 1px solid rgba(16, 32, 27, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .erd-table {
+      position: absolute;
+      width: 160px;
+      border: 1px solid rgba(16, 32, 27, 0.2);
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 0 8px 18px rgba(16, 32, 27, 0.08);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    .erd-table h4 {
+      margin: 0;
+      padding: 7px 8px;
+      font-size: 12px;
+      color: var(--ink);
+      background: rgba(12, 143, 106, 0.12);
+      border-bottom: 1px solid rgba(16, 32, 27, 0.12);
+    }
+
+    .erd-table ul {
+      list-style: none;
+      margin: 0;
+      padding: 7px 8px;
+      gap: 4px;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .erd-table li {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .erd-project {
+      left: 12px;
+      top: 12px;
+    }
+
+    .erd-task {
+      right: 12px;
+      top: 12px;
+    }
+
+    .erd-user {
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+    }
+
+    .erd-links {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .erd-links path {
+      stroke: #0c8f6a;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 5 4;
+      opacity: 0.85;
+    }
+
+    .kpi {
+      border: 1px solid var(--stroke);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff, #f7fbf9);
+      padding: 16px;
+      display: grid;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 26px rgba(16, 32, 27, 0.06);
+    }
+
+    .kpi::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--brand), var(--accent));
+      opacity: 0.95;
+    }
+
+    .kpi small {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--brand-deep);
+    }
+
+    .kpi strong {
+      font-size: clamp(26px, 2.8vw, 38px);
+      font-family: "Bricolage Grotesque", "Segoe UI", sans-serif;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .kpi span {
+      color: var(--ink-soft);
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    .stack-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stack-pill {
+      border: 1px solid rgba(16, 32, 27, 0.12);
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 999px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .stack-pill strong {
+      display: block;
+      color: var(--ink);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .release-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .release-card {
+      border: 1px solid rgba(16, 32, 27, 0.12);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffffff, #f7fbf9);
+      padding: 14px;
+      display: grid;
+      gap: 6px;
+      box-shadow: 0 10px 22px rgba(16, 32, 27, 0.05);
+    }
+
+    .release-card small {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--brand-deep);
+    }
+
+    .release-card strong {
+      color: var(--ink);
+      font-size: 18px;
+      line-height: 1.1;
+      font-family: "Bricolage Grotesque", "Segoe UI", sans-serif;
+    }
+
+    .release-card span {
+      color: var(--ink-soft);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      font-size: 15px;
+      color: var(--ink-soft);
+    }
+
+    .logo-lockup {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      font-weight: 700;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(16, 32, 27, 0.22);
+      border-radius: 999px;
+      padding: 8px 12px 8px 8px;
+      box-shadow: 0 6px 18px rgba(16, 32, 27, 0.12);
+      font-size: 16px;
+    }
+
+    .logo-lockup img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #24463d, #10201b);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .brand-signature {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #24463d, #10201b);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 5px;
+      box-shadow: 0 6px 16px rgba(16, 32, 27, 0.12);
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 2px;
+      line-height: 1.05;
+    }
+
+    .brand-copy small {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brand-deep);
+      font-weight: 800;
+    }
+
+    .brand-copy strong {
+      font-size: 18px;
+      color: var(--ink);
+      font-family: "Bricolage Grotesque", "Segoe UI", sans-serif;
+    }
+
+    .credit-signature {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink);
+    }
+
+    .credit-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .credit-logo,
+    .credit-photo {
+      display: block;
+      width: 40px;
+      height: 40px;
+      box-shadow: 0 6px 16px rgba(16, 32, 27, 0.1);
+      border: 1px solid rgba(16, 32, 27, 0.14);
+    }
+
+    .credit-logo {
+      object-fit: contain;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #24463d, #10201b);
+      padding: 5px;
+    }
+
+    .credit-photo {
+      object-fit: cover;
+      border-radius: 999px;
+      background: #ffffff;
+    }
+
+    .credit-copy {
+      display: grid;
+      gap: 2px;
+      line-height: 1.05;
+    }
+
+    .credit-copy small {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brand-deep);
+      font-weight: 800;
+    }
+
+    .credit-copy strong {
+      font-size: 17px;
+      color: var(--ink);
+      font-family: "Bricolage Grotesque", "Segoe UI", sans-serif;
+    }
+
+    .cta-signoff {
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(16, 32, 27, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .cta-signoff-note {
+      font-size: 13px;
+      color: var(--ink-soft);
+      max-width: 30ch;
+      line-height: 1.35;
+    }
+
+    .closing-panel {
+      background:
+        radial-gradient(circle at top right, rgba(12, 143, 106, 0.12), transparent 34%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 250, 247, 0.96));
+      border: 1px solid rgba(16, 32, 27, 0.14);
+      box-shadow: 0 18px 40px rgba(16, 32, 27, 0.08);
+      min-height: 100%;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      align-content: stretch;
+    }
+
+    .slide-outro .slide-main {
+      height: 100%;
+      grid-template-rows: auto minmax(0, 1fr);
+      align-content: stretch;
+    }
+
+    .slide-outro .footer {
+      justify-content: flex-end;
+    }
+
+    .closing-lead {
+      font-size: 18px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      max-width: 34ch;
+    }
+
+    .closing-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .closing-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .closing-kpis {
+      display: grid;
+      gap: 10px;
+    }
+
+    .closing-kpi {
+      border: 1px solid rgba(16, 32, 27, 0.12);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.86);
+      padding: 12px 14px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .closing-kpi small {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brand-deep);
+      font-weight: 800;
+    }
+
+    .closing-kpi strong {
+      font-size: 18px;
+      line-height: 1.1;
+      color: var(--ink);
+      font-family: "Bricolage Grotesque", "Segoe UI", sans-serif;
+    }
+
+    .closing-kpi span {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink-soft);
+    }
+
+    .closing-repo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(16, 32, 27, 0.06);
+      border: 1px solid rgba(16, 32, 27, 0.1);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .closing-repo::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(12, 143, 106, 0.14);
+    }
+
+    .closing-footer-note {
+      font-size: 13px;
+      color: var(--ink-soft);
+      max-width: 26ch;
+      line-height: 1.35;
+    }
+
+    .sequence {
+      display: grid;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .sequence-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .seq-node {
+      border: 1px solid var(--stroke);
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--ink-soft);
+      min-height: 64px;
+      display: grid;
+      align-content: center;
+    }
+
+    .seq-node strong {
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .seq-arrow {
+      color: var(--accent);
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+      transform: translateY(-1px);
+    }
+
+    .diagram-wrap {
+      border: 1px solid var(--stroke);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .diagram-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--brand-deep);
+    }
+
+    .flow-diagram {
+      display: grid;
+      grid-template-columns: 1fr 34px 1fr 34px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .flow-step {
+      min-height: 66px;
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 8px 10px;
+      display: grid;
+      align-content: center;
+      color: var(--ink-soft);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .flow-step strong {
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .flow-line {
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), #54b495);
+      position: relative;
+      border-radius: 999px;
+    }
+
+    .flow-line::after {
+      content: "";
+      position: absolute;
+      right: -1px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-top: 2px solid var(--accent);
+      border-right: 2px solid var(--accent);
+      transform: translateY(-50%) rotate(45deg);
+      background: #fff;
+    }
+
+    .quick-flow {
+      border: 1px solid var(--stroke);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(246, 252, 249, 0.92));
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .quick-flow-title {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--brand-deep);
+    }
+
+    .quick-flow-row {
+      display: grid;
+      grid-template-columns: 1fr 26px 1fr 26px 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .quick-node {
+      border: 1px solid rgba(16, 32, 27, 0.14);
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 8px;
+      font-size: 12px;
+      color: var(--ink-soft);
+      line-height: 1.3;
+      display: grid;
+      align-content: center;
+      min-height: 62px;
+    }
+
+    .quick-node strong {
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .quick-arrow {
+      align-self: center;
+      justify-self: center;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), #6cc6aa);
+      position: relative;
+      border-radius: 999px;
+    }
+
+    .quick-arrow::after {
+      content: "";
+      position: absolute;
+      right: -1px;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid var(--accent);
+      border-right: 2px solid var(--accent);
+      transform: translateY(-50%) rotate(45deg);
+      background: #fff;
+    }
+
+    .footer-note {
+      font-weight: 600;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(16, 32, 27, 0.14);
+      border-radius: 999px;
+      padding: 8px 12px;
+    }
+
+    .page {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 32, 27, 0.16);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 6px 18px rgba(16, 32, 27, 0.08);
+      font-weight: 800;
+      font-family: "Bricolage Grotesque", "Segoe UI", sans-serif;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .cta {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(120deg, var(--brand), #f28f38);
+      border-radius: 999px;
+      padding: 10px 16px;
+      width: fit-content;
+      font-size: 16px;
+    }
+
+    .progress {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+      margin: 14px auto 0;
+      width: min(860px, 100%);
+    }
+
+    .dot {
+      border: 0;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(16, 32, 27, 0.2);
+      padding: 0;
+      transition: transform 140ms ease, background-color 160ms ease;
+    }
+
+    .dot.active {
+      background: var(--accent);
+      transform: scaleY(1.2);
+    }
+
+    .helper {
+      max-width: 860px;
+      margin: 12px auto 0;
+      font-size: 13px;
+      color: var(--ink-soft);
+      opacity: 0.82;
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .frame {
+        border-radius: 24px;
+      }
+
+      .slide {
+        padding: 34px;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .schema-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stack-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .release-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .closing-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .slide-outro .slide-main {
+        height: auto;
+      }
+
+      .closing-panel {
+        min-height: 0;
+      }
+
+      .cta-signoff {
+        align-items: flex-start;
+      }
+
+      .erd-stage {
+        min-height: 300px;
+      }
+
+      .erd-table {
+        position: static;
+        width: 100%;
+        transform: none;
+      }
+
+      .erd-project,
+      .erd-task,
+      .erd-user {
+        position: static;
+      }
+
+      .erd-stage {
+        display: grid;
+        gap: 8px;
+        padding: 8px;
+      }
+
+      .erd-links {
+        display: none;
+      }
+
+      .sequence-row {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-diagram {
+        grid-template-columns: 1fr;
+      }
+
+      .quick-flow-row {
+        grid-template-columns: 1fr;
+      }
+
+      .quick-arrow {
+        width: 2px;
+        height: 18px;
+      }
+
+      .quick-arrow::after {
+        right: auto;
+        left: 50%;
+        top: auto;
+        bottom: -1px;
+        transform: translateX(-50%) rotate(135deg);
+      }
+
+      .flow-line {
+        width: 2px;
+        height: 24px;
+        justify-self: center;
+        background: linear-gradient(180deg, var(--accent), #54b495);
+      }
+
+      .flow-line::after {
+        right: auto;
+        left: 50%;
+        top: auto;
+        bottom: -1px;
+        transform: translateX(-50%) rotate(135deg);
+      }
+
+      .seq-arrow {
+        justify-self: center;
+        transform: rotate(90deg);
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+      }
+
+      .helper {
+        font-size: 12px;
+      }
+    }
+
+    @page {
+      size: 1080px 1350px;
+      margin: 0;
+    }
+
+    @media print {
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 1080px;
+        min-height: auto;
+      }
+
+      body {
+        background: #fff;
+      }
+
+      body::before,
+      body::after,
+      .topbar,
+      .controls,
+      .progress,
+      .helper {
+        display: none;
+      }
+
+      .deck {
+        width: 1080px;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .frame {
+        width: 1080px;
+        max-width: none;
+        height: auto;
+        min-height: 0;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
+        border: 0;
+        overflow: visible;
+        background: transparent;
+      }
+
+      .slide {
+        position: relative;
+        inset: auto;
+        display: grid;
+        width: 1080px;
+        min-height: 1350px;
+        padding: 58px;
+        gap: 18px;
+        opacity: 1 !important;
+        transform: none !important;
+        pointer-events: auto;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .split-grid,
+      .content-grid,
+      .schema-grid,
+      .release-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .closing-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+
+      .slide-outro .slide-main {
+        height: 100%;
+      }
+
+      .closing-panel {
+        min-height: 100%;
+      }
+
+      .erd-stage {
+        min-height: 155px;
+        display: block;
+        padding: 0;
+      }
+
+      .erd-table {
+        position: absolute;
+        width: 160px;
+      }
+
+      .erd-project {
+        left: 12px;
+        top: 12px;
+      }
+
+      .erd-task {
+        right: 12px;
+        top: 12px;
+      }
+
+      .erd-user {
+        left: 50%;
+        bottom: 10px;
+        transform: translateX(-50%);
+      }
+
+      .erd-links {
+        display: block;
+      }
+
+      .sequence-row,
+      .flow-diagram,
+      .quick-flow-row {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .quick-arrow {
+        width: 38px;
+        height: 2px;
+      }
+
+      .quick-arrow::after {
+        right: -1px;
+        left: auto;
+        top: 50%;
+        bottom: auto;
+        transform: translateY(-50%) rotate(45deg);
+      }
+
+      .flow-line {
+        width: 44px;
+        height: 2px;
+        justify-self: stretch;
+        background: linear-gradient(90deg, var(--accent), #54b495);
+      }
+
+      .flow-line::after {
+        right: -1px;
+        left: auto;
+        top: 50%;
+        bottom: auto;
+        transform: translateY(-50%) rotate(45deg);
+      }
+
+      .seq-arrow {
+        transform: none;
+        justify-self: stretch;
+      }
+
+      .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <div class="topbar">
+      <div class="brand">
+        <img src="assets/logo-design-sans-titre-3.png" alt="Marghine Labs logo">
+        <span>LinkedIn Carousel • MarghineGen</span>
+      </div>
+      <div class="controls" aria-label="Carousel controls">
+        <button type="button" id="prev">Previous</button>
+        <button type="button" id="next">Next</button>
+      </div>
+    </div>
+
+    <section class="frame" aria-live="polite">
+      <article class="slide active" data-index="1">
+        <span class="chip">Laravel Development</span>
+        <div class="slide-main">
+          <h1>What if your API could start from YAML?</h1>
+          <p>MarghineGen turns a single blueprint into a production-ready Laravel backend in one command.</p>
+          <div class="panel">
+            <p><strong>Idea:</strong> define your business modules once, then generate the architecture automatically.</p>
+            <div class="content-grid">
+              <div class="mini-card">
+                <strong>Input</strong>
+                <span>One readable <code>schema.yml</code> with fields, relations, validation, auth, and settings.</span>
+              </div>
+              <div class="mini-card">
+                <strong>Output</strong>
+                <span>Laravel models, migrations, services, policies, tests, and API routes ready to run.</span>
+              </div>
+            </div>
+            <div class="split-grid">
+              <div class="step-box"><strong>Step 1</strong>Describe your domain in YAML.</div>
+              <div class="step-box"><strong>Step 2</strong>Generate and ship with confidence.</div>
+            </div>
+            <div class="quick-flow" aria-label="How MarghineGen works">
+              <div class="quick-flow-title">How It Works (At a Glance)</div>
+              <div class="quick-flow-row">
+                <div class="quick-node"><strong>1. Design</strong>Create your <code>schema.yml</code> blueprint.</div>
+                <div class="quick-arrow"></div>
+                <div class="quick-node"><strong>2. Generate</strong>Run <code>marghineGen:generate</code>.</div>
+                <div class="quick-arrow"></div>
+                <div class="quick-node"><strong>3. Deliver</strong>Get ready Laravel modules and API routes.</div>
+              </div>
+            </div>
+          </div>
+          <div class="cta">Swipe to see how</div>
+        </div>
+        <div class="footer">
+          <div class="brand-signature">
+            <img class="brand-mark" src="assets/logo-design-sans-titre-3.png" alt="Marghine Gen logo">
+            <div class="brand-copy">
+              <small>Product Studio</small>
+              <strong>Marghine Gen</strong>
+            </div>
+          </div>
+          <span class="page">01 / 09</span>
+        </div>
+      </article>
+
+      <article class="slide" data-index="2">
+        <span class="chip">The Problem</span>
+        <div class="slide-main">
+          <h2>Laravel setup is often repetitive</h2>
+          <div class="panel">
+            <p>Most teams rebuild the same backend foundation every sprint instead of focusing on product logic.</p>
+            <ul>
+              <li>Create model, migration, controller, requests, service, resource, policy, factory, seeder, and tests manually.</li>
+              <li>Repeat that workflow for each module in every project release.</li>
+              <li>Team speed drops when naming conventions and architecture drift.</li>
+              <li>Late-stage changes force rework across multiple files and layers.</li>
+            </ul>
+            <div class="quick-flow" aria-label="Bottleneck flow">
+              <div class="quick-flow-title">Where Time Is Lost</div>
+              <div class="quick-flow-row">
+                <div class="quick-node"><strong>Manual Setup</strong>Every module starts with repetitive boilerplate.</div>
+                <div class="quick-arrow"></div>
+                <div class="quick-node"><strong>Cross-Layer Sync</strong>Any small change impacts many files.</div>
+                <div class="quick-arrow"></div>
+                <div class="quick-node"><strong>Refactor Tax</strong>Teams spend time fixing structure, not features.</div>
+              </div>
+            </div>
+            <div class="split-grid">
+              <div class="step-box"><strong>Result</strong>Slow delivery and unstable quality between modules.</div>
+              <div class="step-box"><strong>Risk</strong>More bugs during handoffs and late project stages.</div>
+            </div>
+            <div class="step-box"><strong>Business impact</strong>Longer release cycles, higher maintenance cost, and lower confidence in scaling API modules.</div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="footer-note">From idea to API often means hours of boilerplate.</div>
+          <span class="page">02 / 09</span>
+        </div>
+      </article>
+
+      <article class="slide" data-index="3">
+        <span class="chip">The Solution</span>
+        <div class="slide-main">
+          <h2>Describe once. Generate everything.</h2>
+          <div class="panel">
+            <p><strong>Command:</strong> <code>php artisan marghineGen:generate schema.yml</code></p>
+            <p>MarghineGen parses and validates your YAML, then creates a clean Laravel module structure automatically.</p>
+            <ol class="timeline">
+              <li>Parse YAML blueprint into normalized project/module configuration.</li>
+              <li>Validate schema, field semantics, relations, and permission matrix.</li>
+              <li>Run dedicated generators per artifact type using stubs.</li>
+              <li>Write files and wire routes/seeders for a ready-to-test API.</li>
+            </ol>
+            <div class="schema-box">
+              <div class="schema-label">Starter Schema Example</div>
+              <pre class="schema-code">project:
+  name: "Task Management"
+settings:
+  api: { enabled: true, prefix: "api/v1" }
+modules:
+  - name: Project
+    fields: [name, status, due_date]</pre>
+            </div>
+            <div class="step-box"><strong>Output quality</strong>Generated code is readable, PSR-12 friendly, and ready for team review.</div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="footer-note">Human-readable input, production-grade output.</div>
+          <span class="page">03 / 09</span>
+        </div>
+      </article>
+
+      <article class="slide" data-index="4">
+        <span class="chip">What Gets Generated</span>
+        <div class="slide-main">
+          <h2>11 core artifacts per module</h2>
+          <p>Each module is generated as a complete Laravel delivery unit, not as isolated files.</p>
+          <div class="kpi-grid">
+            <div class="kpi"><small>Domain</small><strong>Model</strong><span>relations, casts, scopes</span></div>
+            <div class="kpi"><small>Database</small><strong>Migration</strong><span>schema + foreign keys</span></div>
+            <div class="kpi"><small>Delivery</small><strong>Controller</strong><span>thin REST layer</span></div>
+            <div class="kpi"><small>Logic</small><strong>Service</strong><span>business logic + filters</span></div>
+            <div class="kpi"><small>Validation</small><strong>Requests</strong><span>validation rules</span></div>
+            <div class="kpi"><small>Output</small><strong>Resource</strong><span>API transformation</span></div>
+            <div class="kpi"><small>Security</small><strong>Policy</strong><span>auth matrix support</span></div>
+            <div class="kpi"><small>Data</small><strong>Factory + Seeder</strong><span>test and seed data</span></div>
+            <div class="kpi"><small>Quality</small><strong>Tests + Routes</strong><span>CRUD coverage + API routes</span></div>
+          </div>
+          <div class="stack-strip">
+            <div class="stack-pill"><strong>Input</strong>YAML blueprint defines the module.</div>
+            <div class="stack-pill"><strong>Core Layer</strong>Domain, schema, and services are generated.</div>
+            <div class="stack-pill"><strong>API Layer</strong>Requests, resources, controllers, and policies are wired.</div>
+            <div class="stack-pill"><strong>Delivery Layer</strong>Seeders, tests, and routes complete the module.</div>
+          </div>
+          <div class="split-grid">
+            <div class="step-box"><strong>Architecture</strong>Controllers stay thin while services centralize business logic.</div>
+            <div class="step-box"><strong>Consistency</strong>Every module follows the same predictable structure.</div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="footer-note">Consistent architecture by default.</div>
+          <span class="page">04 / 09</span>
+        </div>
+      </article>
+
+      <article class="slide" data-index="5">
+        <span class="chip">Schema Power</span>
+        <div class="slide-main">
+          <h2>Design complete backend systems</h2>
+          <div class="panel">
+            <ul>
+              <li>Define domain rules, data structure, and validation in a single schema.</li>
+              <li>Keep relationships, permissions, and behavior aligned across every module.</li>
+              <li>Generate a consistent Laravel architecture built for real project workflows.</li>
+            </ul>
+            <div class="schema-grid">
+              <div class="schema-box">
+                <div class="schema-label">Field Schema</div>
+                <pre class="schema-code">- name: budget
+  type: decimal
+  precision: 12
+  scale: 2
+  validation: "nullable|numeric|min:0"</pre>
+              </div>
+              <div class="schema-box">
+                <div class="schema-label">Relation Schema</div>
+                <pre class="schema-code">- type: belongsToMany
+  model: User
+  pivot_table: project_members
+  pivot_fields: [role, joined_at]</pre>
+              </div>
+            </div>
+            <div class="erd-card" aria-label="Entity relationship schema">
+              <div class="schema-label">Visual Data Schema (ERD)</div>
+              <div class="erd-stage">
+                <div class="erd-table erd-project">
+                  <h4>projects</h4>
+                  <ul>
+                    <li>id (PK)</li>
+                    <li>name</li>
+                    <li>status</li>
+                    <li>owner_id (FK)</li>
+                  </ul>
+                </div>
+                <div class="erd-table erd-task">
+                  <h4>tasks</h4>
+                  <ul>
+                    <li>id (PK)</li>
+                    <li>project_id (FK)</li>
+                    <li>assignee_id (FK)</li>
+                    <li>title</li>
+                  </ul>
+                </div>
+                <div class="erd-table erd-user">
+                  <h4>users</h4>
+                  <ul>
+                    <li>id (PK)</li>
+                    <li>name</li>
+                    <li>email</li>
+                    <li>role</li>
+                  </ul>
+                </div>
+                <svg class="erd-links" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M 320 105 C 430 105, 520 105, 680 105" />
+                  <path d="M 220 150 C 320 250, 410 300, 500 340" />
+                  <path d="M 780 150 C 690 250, 610 300, 500 340" />
+                </svg>
+              </div>
+            </div>
+            <div class="step-box"><strong>Single source of truth</strong>Business rules, technical schema, and authorization are versioned in one YAML file.</div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="footer-note">System design, rules, and behavior aligned from one source of truth.</div>
+          <span class="page">05 / 09</span>
+        </div>
+      </article>
+
+      <article class="slide" data-index="6">
+        <span class="chip">Release 1.1.0</span>
+        <div class="slide-main">
+          <h2>New capabilities added recently</h2>
+          <div class="panel">
+            <p>This release moves MarghineGen from a generator utility to a more complete backend acceleration system.</p>
+            <ul>
+              <li>Workflow/state-machine schema support with transition guards.</li>
+              <li>Advanced filtering DSL in generated services.</li>
+              <li>Permissions diagnostics command: <code>marghineGen:permissions:check</code>.</li>
+              <li>Golden-file regression tests + safer force regeneration via preserve blocks.</li>
+            </ul>
+            <div class="release-grid">
+              <div class="release-card">
+                <small>Modeling</small>
+                <strong>Workflow Support</strong>
+                <span>Describe lifecycle transitions directly in schema and generate guards in the model layer.</span>
+              </div>
+              <div class="release-card">
+                <small>Querying</small>
+                <strong>Advanced Filters</strong>
+                <span>Generated services now support richer filtering patterns for real-world API search scenarios.</span>
+              </div>
+              <div class="release-card">
+                <small>Security</small>
+                <strong>Permission Diagnostics</strong>
+                <span>Check guard, teams, and permission alignment before runtime issues reach production.</span>
+              </div>
+              <div class="release-card">
+                <small>Reliability</small>
+                <strong>Safer Regeneration</strong>
+                <span>Golden tests and preserve blocks reduce risk when iterating on generated modules.</span>
+              </div>
+            </div>
+            <div class="split-grid">
+              <div class="step-box"><strong>For teams</strong>Safer regeneration means faster iteration in real projects.</div>
+              <div class="step-box"><strong>For quality</strong>Golden tests protect generated output from regressions.</div>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="footer-note">Built for production teams, not demo-only scaffolding.</div>
+          <span class="page">06 / 09</span>
+        </div>
+      </article>
+
+      <article class="slide" data-index="7">
+        <span class="chip">End-To-End Flow</span>
+        <div class="slide-main">
+          <h2>How it works from idea to running API</h2>
+          <div class="panel">
+            <ol class="timeline">
+              <li>Initialize a blueprint with <code>marghineGen:init</code>.</li>
+              <li>Model entities, fields, relationships, scopes, and permissions in YAML.</li>
+              <li>Validate with <code>marghineGen:validate schema.yml</code>.</li>
+              <li>Generate with <code>marghineGen:generate schema.yml</code>.</li>
+              <li>Run migrations, seed data, and execute generated tests.</li>
+              <li>Iterate by editing YAML, then regenerate safely with <code>--force</code> when needed.</li>
+            </ol>
+            <div class="step-box"><strong>Delivery loop</strong>Model -> Validate -> Generate -> Test -> Iterate.</div>
+            <div class="diagram-wrap" aria-label="Process diagram">
+              <div class="diagram-title">Visual Sequence Diagram</div>
+              <div class="flow-diagram">
+                <div class="flow-step"><strong>1. Blueprint</strong>Write <code>schema.yml</code> with modules and rules.</div>
+                <div class="flow-line"></div>
+                <div class="flow-step"><strong>2. Validate</strong>Run parser and validator to ensure consistency.</div>
+                <div class="flow-line"></div>
+                <div class="flow-step"><strong>3. Generate</strong>Create Laravel layers from stubs automatically.</div>
+              </div>
+              <div class="flow-diagram">
+                <div class="flow-step"><strong>4. Run</strong>Migrate, seed, route, and test generated code.</div>
+                <div class="flow-line"></div>
+                <div class="flow-step"><strong>5. Review</strong>Adjust YAML and regenerate safely.</div>
+                <div class="flow-line"></div>
+                <div class="flow-step"><strong>6. Deliver</strong>Ship a production-ready API foundation.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="footer-note">Blueprint-driven delivery loop, end to end.</div>
+          <span class="page">07 / 09</span>
+        </div>
+      </article>
+
+      <article class="slide" data-index="8">
+        <span class="chip">Developer Experience</span>
+        <div class="slide-main">
+          <h2>Fast to start, easy to customize</h2>
+          <div class="panel">
+            <ul>
+              <li><code>marghineGen:init</code> gives a starter schema in seconds.</li>
+              <li>Publish stubs and adapt generated code style to your team conventions.</li>
+              <li>Own every generated file, with no runtime magic or lock-in.</li>
+              <li>Included real-world examples: task, inventory, and HR systems.</li>
+            </ul>
+            <div class="schema-grid">
+              <div class="schema-box">
+                <div class="schema-label">Command Schema</div>
+                <pre class="schema-code">init -> validate -> generate
+generate --only=model,migration
+generate --skip=tests</pre>
+              </div>
+              <div class="schema-box">
+                <div class="schema-label">Customization Schema</div>
+                <pre class="schema-code">php artisan marghineGen:stubs
+stubs/marghineGen/model.stub
+stubs/marghineGen/service.stub</pre>
+              </div>
+            </div>
+            <div class="split-grid">
+              <div class="step-box"><strong>Simple onboarding</strong>New devs understand project structure faster.</div>
+              <div class="step-box"><strong>Pro workflow</strong>Reusable patterns reduce repetitive coding time.</div>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="footer-note">Clear DX, transparent code, maintainable architecture.</div>
+          <span class="page">08 / 09</span>
+        </div>
+      </article>
+
+      <article class="slide slide-outro" data-index="9">
+        <span class="chip">Career Focus</span>
+        <div class="slide-main">
+          <h2>Available for Laravel backend roles</h2>
+          <div class="panel closing-panel">
+            <div class="closing-grid">
+              <div class="closing-stack">
+                <p class="closing-lead">Laravel. Architecture. Automation. Delivery.</p>
+                <div class="closing-repo">Private case study</div>
+                <ol class="timeline">
+                  <li>Clean API design</li>
+                  <li>Production-ready structure</li>
+                  <li>Fast and reliable delivery</li>
+                </ol>
+              </div>
+              <div class="closing-kpis">
+                <div class="closing-kpi">
+                  <small>Role</small>
+                  <strong>Backend Engineer</strong>
+                  <span>Laravel and API systems</span>
+                </div>
+                <div class="closing-kpi">
+                  <small>Strength</small>
+                  <strong>System Design</strong>
+                  <span>Scalable and maintainable architecture</span>
+                </div>
+                <div class="closing-kpi">
+                  <small>Status</small>
+                  <strong>Open To Work</strong>
+                  <span>Freelance, contract, full-time</span>
+                </div>
+              </div>
+            </div>
+            <div class="cta-signoff">
+              <div class="credit-signature">
+                <div class="credit-badges">
+                  <img class="credit-logo" src="assets/logo-design-sans-titre-3.png" alt="Marghine Gen logo">
+                  <img class="credit-photo" src="assets/soufiane-profile.jpeg" alt="Soufiane Marghine portrait">
+                </div>
+                <div class="credit-copy">
+                  <small>Built by</small>
+                  <strong>Soufiane Marghine • Marghine Gen</strong>
+                </div>
+              </div>
+              <div class="closing-footer-note">Let us build something great.</div>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span class="page">09 / 09</span>
+        </div>
+      </article>
+    </section>
+
+    <div class="progress" id="progress" aria-hidden="true"></div>
+    <p class="helper">Tip: Use arrow keys to navigate. For LinkedIn, capture each slide in order or print to PDF (one page per slide).</p>
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const progress = document.getElementById('progress');
+    const nextBtn = document.getElementById('next');
+    const prevBtn = document.getElementById('prev');
+    let index = 0;
+
+    slides.forEach((_, i) => {
+      const dot = document.createElement('button');
+      dot.className = 'dot';
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+      dot.addEventListener('click', () => {
+        index = i;
+        render();
+      });
+      progress.appendChild(dot);
+    });
+
+    function render() {
+      slides.forEach((slide, i) => {
+        slide.classList.toggle('active', i === index);
+      });
+
+      Array.from(progress.children).forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+      });
+    }
+
+    function next() {
+      index = (index + 1) % slides.length;
+      render();
+    }
+
+    function prev() {
+      index = (index - 1 + slides.length) % slides.length;
+      render();
+    }
+
+    nextBtn.addEventListener('click', next);
+    prevBtn.addEventListener('click', prev);
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') next();
+      if (event.key === 'ArrowLeft') prev();
+    });
+
+    render();
+  </script>
+</body>
+</html>

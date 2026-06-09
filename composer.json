@@ -1,0 +1,89 @@
+{
+    "name": "marghine-labs/marghinegen",
+    "version": "1.1.0",
+    "description": "A powerful Laravel code generator that transforms YAML blueprints into fully functional Laravel applications. Define your models, relationships, and business logic — MarghineGen builds the rest.",
+    "type": "library",
+    "keywords": [
+        "laravel",
+        "code-generator",
+        "scaffold",
+        "yaml",
+        "blueprint",
+        "artisan",
+        "marghine-labs"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Soufiane Marghine",
+            "email": "soufiane@marghine-labs.dev",
+            "homepage": "https://marghine-labs.dev",
+            "role": "Creator & Lead Developer"
+        }
+    ],
+    "homepage": "https://github.com/marghine-labs/marghineGen",
+    "support": {
+        "issues": "https://github.com/marghine-labs/marghineGen/issues",
+        "source": "https://github.com/marghine-labs/marghineGen"
+    },
+    "require": {
+        "php": "^8.1",
+        "illuminate/support": "^10.0|^11.0|^12.0",
+        "illuminate/console": "^10.0|^11.0|^12.0",
+        "illuminate/filesystem": "^10.0|^11.0|^12.0",
+        "symfony/yaml": "^6.0|^7.0"
+    },
+    "require-dev": {
+        "pestphp/pest": "^2.0",
+        "orchestra/testbench": "^8.0|^9.0|^10.0",
+        "laravel/pint": "^1.0",
+        "phpstan/phpstan": "^1.12"
+    },
+    "autoload": {
+        "psr-4": {
+            "MarghineILabs\\MarghineGen\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MarghineILabs\\MarghineGen\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "MarghineILabs\\MarghineGen\\MarghineGenServiceProvider"
+            ],
+            "aliases": {
+                "MarghineGen": "MarghineILabs\\MarghineGen\\Facades\\MarghineGen"
+            }
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/pest --configuration=phpunit.xml.dist",
+        "lint": "vendor/bin/pint --test",
+        "lint:fix": "vendor/bin/pint",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=1G",
+        "analyse:src": "vendor/bin/phpstan analyse src/ --memory-limit=1G",
+        "quality": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ],
+        "release": [
+            "@lint",
+            "@analyse:src",
+            "@test",
+            "php scripts/validate-release.php"
+        ]
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

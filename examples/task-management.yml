@@ -1,0 +1,308 @@
+# ╔══════════════════════════════════════════════════════════════════════════════╗
+# ║  MarghineGen Blueprint — Task Management System                               ║
+# ║  A complete project & task management platform (like Jira / Asana)          ║
+# ║  Author : Soufiane Marghine · Marghine Labs                                 ║
+# ╚══════════════════════════════════════════════════════════════════════════════╝
+#
+# Generate with:
+#   php artisan MarghineGen:generate examples/task-management.yml
+
+project:
+  name: "Task Management System"
+  description: "A full-featured project and task management platform"
+  namespace: App
+  database: mysql
+  author: "Soufiane Marghine"
+
+settings:
+  api:
+    enabled: true
+    prefix: "api/v1"
+    version: v1
+  auth:
+    driver: sanctum
+  generate:
+    models: true
+    migrations: true
+    controllers: true
+    services: true
+    requests: true
+    resources: true
+    policies: true
+    seeders: true
+    factories: true
+    tests: true
+    routes: true
+
+# ──────────────────────────────────────────────────────────────────────────────
+modules:
+
+  # ── 1. Project ──────────────────────────────────────────────────────────────
+  - name: Project
+    table: projects
+    soft_deletes: true
+    fields:
+      - name: name
+        type: string
+        length: 255
+        nullable: false
+        validation: "required|string|max:255"
+        searchable: true
+        sortable: true
+      - name: description
+        type: text
+        nullable: true
+      - name: status
+        type: enum
+        values: [planning, active, on_hold, completed, cancelled]
+        default: planning
+        validation: "required|in:planning,active,on_hold,completed,cancelled"
+        sortable: true
+      - name: priority
+        type: enum
+        values: [low, medium, high, critical]
+        default: medium
+        validation: "required|in:low,medium,high,critical"
+      - name: start_date
+        type: date
+        nullable: true
+        validation: "nullable|date"
+      - name: due_date
+        type: date
+        nullable: true
+        validation: "nullable|date|after_or_equal:start_date"
+      - name: budget
+        type: decimal
+        precision: 12
+        scale: 2
+        nullable: true
+        validation: "nullable|numeric|min:0"
+      - name: progress
+        type: integer
+        default: 0
+        validation: "integer|min:0|max:100"
+      - name: color
+        type: string
+        length: 7
+        nullable: true
+        validation: "nullable|string|regex:/^#[0-9A-Fa-f]{6}$/"
+    relationships:
+      - type: belongsTo
+        model: User
+        foreign_key: owner_id
+        name: owner
+      - type: hasMany
+        model: Task
+      - type: hasMany
+        model: ProjectMember
+    computations:
+      - name: completion_rate
+        type: accessor
+        formula: |
+          $total = $this->tasks()->count();
+          if ($total === 0) return 0;
+          $done = $this->tasks()->where('status', 'completed')->count();
+          return round(($done / $total) * 100, 1);
+      - name: is_overdue
+        type: accessor
+        formula: |
+          return $this->due_date
+              && $this->due_date->isPast()
+              && $this->status !== 'completed';
+      - name: days_remaining
+        type: accessor
+        formula: |
+          if (!$this->due_date) return null;
+          return (int) now()->diffInDays($this->due_date, false);
+    scopes:
+      - name: active
+        query: "where('status', 'active')"
+      - name: overdue
+        query: "where('due_date', '<', now())->whereNotIn('status', ['completed', 'cancelled'])"
+      - name: forUser
+        params: [userId]
+        query: "whereHas('members', fn($q) => $q->where('user_id', $userId))"
+    permissions:
+      - action: viewAny
+        check: authenticated
+      - action: view
+        check: authenticated
+      - action: create
+        check: authenticated
+      - action: update
+        check: owner
+      - action: delete
+        check: owner
+
+  # ── 2. Task ─────────────────────────────────────────────────────────────────
+  - name: Task
+    table: tasks
+    soft_deletes: true
+    fields:
+      - name: title
+        type: string
+        length: 255
+        nullable: false
+        validation: "required|string|max:255"
+        searchable: true
+        sortable: true
+      - name: description
+        type: text
+        nullable: true
+      - name: status
+        type: enum
+        values: [todo, in_progress, in_review, completed, cancelled]
+        default: todo
+        validation: "required|in:todo,in_progress,in_review,completed,cancelled"
+        sortable: true
+      - name: priority
+        type: enum
+        values: [low, medium, high, urgent]
+        default: medium
+        validation: "required|in:low,medium,high,urgent"
+        sortable: true
+      - name: estimated_hours
+        type: decimal
+        precision: 6
+        scale: 2
+        nullable: true
+        validation: "nullable|numeric|min:0"
+      - name: actual_hours
+        type: decimal
+        precision: 6
+        scale: 2
+        nullable: true
+        validation: "nullable|numeric|min:0"
+      - name: due_date
+        type: datetime
+        nullable: true
+        validation: "nullable|date"
+      - name: completed_at
+        type: datetime
+        nullable: true
+      - name: position
+        type: integer
+        default: 0
+    relationships:
+      - type: belongsTo
+        model: Project
+        foreign_key: project_id
+      - type: belongsTo
+        model: User
+        foreign_key: assignee_id
+        name: assignee
+      - type: belongsTo
+        model: User
+        foreign_key: reporter_id
+        name: reporter
+      - type: hasMany
+        model: Comment
+      - type: hasMany
+        model: TaskAttachment
+        name: attachments
+      - type: belongsToMany
+        model: Tag
+        pivot_table: task_tag
+    computations:
+      - name: is_overdue
+        type: accessor
+        formula: |
+          return $this->due_date
+              && $this->due_date->isPast()
+              && !in_array($this->status, ['completed', 'cancelled']);
+      - name: hours_variance
+        type: accessor
+        formula: |
+          if (!$this->estimated_hours || !$this->actual_hours) return null;
+          return round($this->actual_hours - $this->estimated_hours, 2);
+    scopes:
+      - name: assignedTo
+        params: [userId]
+        query: "where('assignee_id', $userId)"
+      - name: urgent
+        query: "where('priority', 'urgent')->where('status', '!=', 'completed')"
+      - name: completed
+        query: "where('status', 'completed')"
+    permissions:
+      - action: viewAny
+        check: authenticated
+      - action: view
+        check: member_or_owner
+      - action: create
+        check: authenticated
+      - action: update
+        check: member_or_owner
+      - action: delete
+        check: owner
+
+  # ── 3. ProjectMember ────────────────────────────────────────────────────────
+  - name: ProjectMember
+    table: project_members
+    fields:
+      - name: role
+        type: enum
+        values: [viewer, contributor, manager]
+        default: contributor
+        validation: "required|in:viewer,contributor,manager"
+      - name: joined_at
+        type: datetime
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: Project
+        foreign_key: project_id
+      - type: belongsTo
+        model: User
+        foreign_key: user_id
+
+  # ── 4. Comment ──────────────────────────────────────────────────────────────
+  - name: Comment
+    table: comments
+    soft_deletes: true
+    fields:
+      - name: body
+        type: text
+        nullable: false
+        validation: "required|string|min:1"
+        searchable: true
+      - name: is_edited
+        type: boolean
+        default: false
+    relationships:
+      - type: belongsTo
+        model: Task
+        foreign_key: task_id
+      - type: belongsTo
+        model: User
+        foreign_key: user_id
+    permissions:
+      - action: viewAny
+        check: authenticated
+      - action: view
+        check: authenticated
+      - action: create
+        check: authenticated
+      - action: update
+        check: owner
+      - action: delete
+        check: owner
+
+  # ── 5. Tag ──────────────────────────────────────────────────────────────────
+  - name: Tag
+    table: tags
+    fields:
+      - name: name
+        type: string
+        length: 50
+        unique: true
+        validation: "required|string|max:50|unique:tags,name"
+        searchable: true
+      - name: color
+        type: string
+        length: 7
+        default: "#3B82F6"
+        validation: "required|string|regex:/^#[0-9A-Fa-f]{6}$/"
+    relationships:
+      - type: belongsToMany
+        model: Task
+        pivot_table: task_tag

@@ -1,0 +1,380 @@
+# ╔══════════════════════════════════════════════════════════════════════════════╗
+# ║  MarghineGen Blueprint — HR Management System                                 ║
+# ║  Employees, Departments, Leaves, Payroll, Performance                       ║
+# ║  Author : Soufiane Marghine · Marghine Labs                                 ║
+# ╚══════════════════════════════════════════════════════════════════════════════╝
+
+project:
+  name: "HR Management System"
+  description: "Human Resources platform: hiring, payroll, leaves, performance"
+  namespace: App
+  database: mysql
+
+settings:
+  api:
+    enabled: true
+    prefix: "api/v1"
+    version: v1
+  auth:
+    driver: sanctum
+  generate:
+    models: true
+    migrations: true
+    controllers: true
+    services: true
+    requests: true
+    resources: true
+    policies: true
+    seeders: true
+    factories: true
+    tests: true
+    routes: true
+
+modules:
+
+  # ── 1. Department ────────────────────────────────────────────────────────────
+  - name: Department
+    table: departments
+    fields:
+      - name: name
+        type: string
+        length: 150
+        unique: true
+        validation: "required|string|max:150|unique:departments,name"
+        searchable: true
+        sortable: true
+      - name: code
+        type: string
+        length: 20
+        unique: true
+        validation: "required|string|max:20|unique:departments,code"
+      - name: description
+        type: text
+        nullable: true
+      - name: budget
+        type: decimal
+        precision: 14
+        scale: 2
+        nullable: true
+      - name: is_active
+        type: boolean
+        default: true
+    relationships:
+      - type: hasMany
+        model: Employee
+      - type: belongsTo
+        model: Employee
+        foreign_key: manager_id
+        name: manager
+    computations:
+      - name: headcount
+        type: accessor
+        formula: |
+          return $this->employees()->where('status', 'active')->count();
+      - name: total_salary_cost
+        type: accessor
+        formula: |
+          return $this->employees()->where('status', 'active')->sum('basic_salary');
+
+  # ── 2. Employee ──────────────────────────────────────────────────────────────
+  - name: Employee
+    table: employees
+    soft_deletes: true
+    fields:
+      - name: employee_code
+        type: string
+        length: 30
+        unique: true
+        validation: "required|string|unique:employees,employee_code"
+        searchable: true
+      - name: first_name
+        type: string
+        length: 100
+        validation: "required|string|max:100"
+        searchable: true
+        sortable: true
+      - name: last_name
+        type: string
+        length: 100
+        validation: "required|string|max:100"
+        searchable: true
+        sortable: true
+      - name: email
+        type: email
+        unique: true
+        validation: "required|email|unique:employees,email"
+        searchable: true
+      - name: phone
+        type: phone
+        length: 30
+        nullable: true
+      - name: date_of_birth
+        type: date
+        nullable: true
+        validation: "nullable|date|before:today"
+      - name: hire_date
+        type: date
+        validation: "required|date"
+        sortable: true
+      - name: termination_date
+        type: date
+        nullable: true
+        validation: "nullable|date|after:hire_date"
+      - name: job_title
+        type: string
+        length: 150
+        nullable: false
+        validation: "required|string|max:150"
+        searchable: true
+        sortable: true
+      - name: employment_type
+        type: enum
+        values: [full_time, part_time, contract, intern, freelance]
+        default: full_time
+        validation: "required|in:full_time,part_time,contract,intern,freelance"
+        sortable: true
+      - name: status
+        type: enum
+        values: [active, inactive, on_leave, terminated]
+        default: active
+        validation: "required|in:active,inactive,on_leave,terminated"
+        sortable: true
+      - name: basic_salary
+        type: decimal
+        precision: 12
+        scale: 2
+        validation: "required|numeric|min:0"
+        hidden: true
+      - name: gender
+        type: enum
+        values: [male, female, other, prefer_not_to_say]
+        nullable: true
+      - name: national_id
+        type: string
+        length: 50
+        nullable: true
+        hidden: true
+      - name: avatar
+        type: image
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: Department
+        foreign_key: department_id
+      - type: hasMany
+        model: LeaveRequest
+      - type: hasMany
+        model: PayrollRecord
+      - type: hasMany
+        model: PerformanceReview
+    computations:
+      - name: full_name
+        type: accessor
+        formula: |
+          return "{$this->first_name} {$this->last_name}";
+      - name: years_of_service
+        type: accessor
+        formula: |
+          $end = $this->termination_date ?? now();
+          return round($this->hire_date->diffInYears($end), 1);
+      - name: is_on_probation
+        type: accessor
+        formula: |
+          return $this->hire_date->diffInMonths(now()) < 3;
+      - name: annual_salary
+        type: accessor
+        formula: |
+          return round($this->basic_salary * 12, 2);
+    scopes:
+      - name: active
+        query: "where('status', 'active')"
+      - name: inDepartment
+        params: [departmentId]
+        query: "where('department_id', $departmentId)"
+      - name: onProbation
+        query: "where('hire_date', '>=', now()->subMonths(3))"
+    permissions:
+      - action: viewAny
+        check: authenticated
+      - action: view
+        check: authenticated
+      - action: create
+        check: "role:hr_manager"
+      - action: update
+        check: "role:hr_manager"
+      - action: delete
+        check: "role:hr_manager"
+
+  # ── 3. LeaveRequest ─────────────────────────────────────────────────────────
+  - name: LeaveRequest
+    table: leave_requests
+    fields:
+      - name: leave_type
+        type: enum
+        values: [annual, sick, maternity, paternity, unpaid, emergency, study]
+        validation: "required|in:annual,sick,maternity,paternity,unpaid,emergency,study"
+        sortable: true
+      - name: start_date
+        type: date
+        validation: "required|date"
+        sortable: true
+      - name: end_date
+        type: date
+        validation: "required|date|after_or_equal:start_date"
+      - name: reason
+        type: text
+        nullable: true
+      - name: status
+        type: enum
+        values: [pending, approved, rejected, cancelled]
+        default: pending
+        validation: "required|in:pending,approved,rejected,cancelled"
+        sortable: true
+      - name: approved_at
+        type: datetime
+        nullable: true
+      - name: rejection_reason
+        type: text
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: Employee
+        foreign_key: employee_id
+      - type: belongsTo
+        model: Employee
+        foreign_key: approved_by
+        name: approver
+    computations:
+      - name: duration_days
+        type: accessor
+        formula: |
+          return $this->start_date->diffInDays($this->end_date) + 1;
+      - name: is_pending
+        type: accessor
+        formula: |
+          return $this->status === 'pending';
+    scopes:
+      - name: pending
+        query: "where('status', 'pending')"
+      - name: approved
+        query: "where('status', 'approved')"
+      - name: forEmployee
+        params: [employeeId]
+        query: "where('employee_id', $employeeId)"
+
+  # ── 4. PayrollRecord ─────────────────────────────────────────────────────────
+  - name: PayrollRecord
+    table: payroll_records
+    fields:
+      - name: period_month
+        type: integer
+        validation: "required|integer|min:1|max:12"
+        sortable: true
+      - name: period_year
+        type: integer
+        validation: "required|integer|min:2000"
+        sortable: true
+      - name: basic_salary
+        type: decimal
+        precision: 12
+        scale: 2
+        validation: "required|numeric|min:0"
+      - name: allowances
+        type: decimal
+        precision: 12
+        scale: 2
+        default: 0
+      - name: deductions
+        type: decimal
+        precision: 12
+        scale: 2
+        default: 0
+      - name: tax_amount
+        type: decimal
+        precision: 12
+        scale: 2
+        default: 0
+      - name: net_salary
+        type: decimal
+        precision: 12
+        scale: 2
+        validation: "required|numeric|min:0"
+      - name: payment_date
+        type: date
+        nullable: true
+      - name: status
+        type: enum
+        values: [draft, approved, paid]
+        default: draft
+        validation: "required|in:draft,approved,paid"
+    relationships:
+      - type: belongsTo
+        model: Employee
+        foreign_key: employee_id
+    computations:
+      - name: gross_salary
+        type: accessor
+        formula: |
+          return $this->basic_salary + $this->allowances;
+      - name: period_label
+        type: accessor
+        formula: |
+          return date('F Y', mktime(0, 0, 0, $this->period_month, 1, $this->period_year));
+    scopes:
+      - name: paid
+        query: "where('status', 'paid')"
+      - name: forYear
+        params: [year]
+        query: "where('period_year', $year)"
+
+  # ── 5. PerformanceReview ─────────────────────────────────────────────────────
+  - name: PerformanceReview
+    table: performance_reviews
+    fields:
+      - name: review_period
+        type: string
+        length: 20
+        validation: "required|string"
+        sortable: true
+      - name: rating
+        type: integer
+        validation: "required|integer|min:1|max:5"
+        sortable: true
+      - name: goals_achievement
+        type: decimal
+        precision: 5
+        scale: 2
+        nullable: true
+        validation: "nullable|numeric|min:0|max:100"
+      - name: strengths
+        type: text
+        nullable: true
+      - name: areas_for_improvement
+        type: text
+        nullable: true
+      - name: comments
+        type: text
+        nullable: true
+      - name: reviewed_at
+        type: date
+        validation: "required|date"
+    relationships:
+      - type: belongsTo
+        model: Employee
+        foreign_key: employee_id
+      - type: belongsTo
+        model: Employee
+        foreign_key: reviewer_id
+        name: reviewer
+    computations:
+      - name: rating_label
+        type: accessor
+        formula: |
+          return match($this->rating) {
+              1 => 'Poor',
+              2 => 'Below Average',
+              3 => 'Meets Expectations',
+              4 => 'Exceeds Expectations',
+              5 => 'Outstanding',
+              default => 'N/A',
+          };

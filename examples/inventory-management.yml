@@ -1,0 +1,388 @@
+# ╔══════════════════════════════════════════════════════════════════════════════╗
+# ║  MarghineGen Blueprint — Inventory Management System                          ║
+# ║  Full inventory, warehouse, orders, suppliers management                    ║
+# ║  Author : Soufiane Marghine · Marghine Labs                                 ║
+# ╚══════════════════════════════════════════════════════════════════════════════╝
+
+project:
+  name: "Inventory Management System"
+  description: "Manage products, suppliers, warehouses, stock & purchase orders"
+  namespace: App
+  database: mysql
+
+settings:
+  api:
+    enabled: true
+    prefix: "api/v1"
+    version: v1
+  auth:
+    driver: sanctum
+  generate:
+    models: true
+    migrations: true
+    controllers: true
+    services: true
+    requests: true
+    resources: true
+    policies: true
+    seeders: true
+    factories: true
+    tests: true
+    routes: true
+
+modules:
+
+  # ── 1. Category ─────────────────────────────────────────────────────────────
+  - name: Category
+    table: categories
+    fields:
+      - name: name
+        type: string
+        length: 100
+        unique: true
+        validation: "required|string|max:100|unique:categories,name"
+        searchable: true
+      - name: slug
+        type: string
+        unique: true
+        length: 120
+        validation: "required|string|unique:categories,slug"
+      - name: description
+        type: text
+        nullable: true
+      - name: is_active
+        type: boolean
+        default: true
+    relationships:
+      - type: hasMany
+        model: Product
+    scopes:
+      - name: active
+        query: "where('is_active', true)"
+
+  # ── 2. Supplier ─────────────────────────────────────────────────────────────
+  - name: Supplier
+    table: suppliers
+    soft_deletes: true
+    fields:
+      - name: name
+        type: string
+        length: 200
+        nullable: false
+        validation: "required|string|max:200"
+        searchable: true
+        sortable: true
+      - name: email
+        type: email
+        unique: true
+        validation: "required|email|unique:suppliers,email"
+        searchable: true
+      - name: phone
+        type: phone
+        length: 30
+        nullable: true
+        validation: "nullable|string|max:30"
+      - name: address
+        type: text
+        nullable: true
+      - name: country
+        type: string
+        length: 100
+        nullable: true
+        sortable: true
+      - name: contact_person
+        type: string
+        length: 150
+        nullable: true
+        searchable: true
+      - name: payment_terms
+        type: integer
+        default: 30
+        validation: "integer|min:0|max:365"
+      - name: is_active
+        type: boolean
+        default: true
+    relationships:
+      - type: belongsToMany
+        model: Product
+        pivot_table: product_supplier
+        pivot_fields: [cost_price, lead_time_days]
+      - type: hasMany
+        model: PurchaseOrder
+    scopes:
+      - name: active
+        query: "where('is_active', true)"
+
+  # ── 3. Product ──────────────────────────────────────────────────────────────
+  - name: Product
+    table: products
+    soft_deletes: true
+    fields:
+      - name: name
+        type: string
+        length: 255
+        nullable: false
+        validation: "required|string|max:255"
+        searchable: true
+        sortable: true
+      - name: sku
+        type: string
+        length: 50
+        unique: true
+        validation: "required|string|unique:products,sku"
+        searchable: true
+      - name: barcode
+        type: string
+        length: 50
+        unique: true
+        nullable: true
+        validation: "nullable|string|unique:products,barcode"
+      - name: description
+        type: text
+        nullable: true
+        searchable: true
+      - name: selling_price
+        type: decimal
+        precision: 12
+        scale: 2
+        validation: "required|numeric|min:0"
+        sortable: true
+      - name: cost_price
+        type: decimal
+        precision: 12
+        scale: 2
+        nullable: true
+        validation: "nullable|numeric|min:0"
+      - name: stock_quantity
+        type: integer
+        default: 0
+        validation: "integer|min:0"
+        sortable: true
+      - name: reorder_level
+        type: integer
+        default: 10
+        validation: "integer|min:0"
+      - name: unit
+        type: string
+        length: 30
+        default: "piece"
+      - name: weight
+        type: decimal
+        precision: 8
+        scale: 3
+        nullable: true
+      - name: status
+        type: enum
+        values: [active, inactive, discontinued]
+        default: active
+        validation: "required|in:active,inactive,discontinued"
+        sortable: true
+      - name: image
+        type: image
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: Category
+        foreign_key: category_id
+      - type: belongsToMany
+        model: Supplier
+        pivot_table: product_supplier
+        pivot_fields: [cost_price, lead_time_days]
+      - type: hasMany
+        model: StockMovement
+      - type: hasMany
+        model: PurchaseOrderItem
+    computations:
+      - name: profit_margin
+        type: accessor
+        formula: |
+          if (!$this->cost_price || $this->selling_price == 0) return null;
+          return round((($this->selling_price - $this->cost_price) / $this->selling_price) * 100, 2);
+      - name: total_stock_value
+        type: accessor
+        formula: |
+          return round($this->selling_price * $this->stock_quantity, 2);
+      - name: is_low_stock
+        type: accessor
+        formula: |
+          return $this->stock_quantity <= $this->reorder_level;
+      - name: is_out_of_stock
+        type: accessor
+        formula: |
+          return $this->stock_quantity === 0;
+    scopes:
+      - name: active
+        query: "where('status', 'active')"
+      - name: lowStock
+        query: "whereColumn('stock_quantity', '<=', 'reorder_level')"
+      - name: outOfStock
+        query: "where('stock_quantity', 0)"
+      - name: byCategory
+        params: [categoryId]
+        query: "where('category_id', $categoryId)"
+    permissions:
+      - action: viewAny
+        check: authenticated
+      - action: view
+        check: authenticated
+      - action: create
+        check: "role:admin"
+      - action: update
+        check: "role:admin"
+      - action: delete
+        check: "role:admin"
+
+  # ── 4. StockMovement ────────────────────────────────────────────────────────
+  - name: StockMovement
+    table: stock_movements
+    fields:
+      - name: type
+        type: enum
+        values: [in, out, adjustment, return, damaged]
+        validation: "required|in:in,out,adjustment,return,damaged"
+        sortable: true
+      - name: quantity
+        type: integer
+        validation: "required|integer"
+      - name: quantity_before
+        type: integer
+        validation: "required|integer|min:0"
+      - name: quantity_after
+        type: integer
+        validation: "required|integer|min:0"
+      - name: unit_cost
+        type: decimal
+        precision: 12
+        scale: 2
+        nullable: true
+      - name: reference
+        type: string
+        length: 100
+        nullable: true
+        searchable: true
+      - name: note
+        type: text
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: Product
+        foreign_key: product_id
+      - type: belongsTo
+        model: User
+        foreign_key: performed_by
+        name: performer
+    scopes:
+      - name: incoming
+        query: "where('type', 'in')"
+      - name: outgoing
+        query: "where('type', 'out')"
+      - name: forProduct
+        params: [productId]
+        query: "where('product_id', $productId)"
+
+  # ── 5. PurchaseOrder ────────────────────────────────────────────────────────
+  - name: PurchaseOrder
+    table: purchase_orders
+    soft_deletes: true
+    fields:
+      - name: po_number
+        type: string
+        length: 50
+        unique: true
+        validation: "required|string|unique:purchase_orders,po_number"
+        searchable: true
+      - name: status
+        type: enum
+        values: [draft, sent, confirmed, partially_received, received, cancelled]
+        default: draft
+        validation: "required|in:draft,sent,confirmed,partially_received,received,cancelled"
+        sortable: true
+      - name: order_date
+        type: date
+        validation: "required|date"
+        sortable: true
+      - name: expected_date
+        type: date
+        nullable: true
+        validation: "nullable|date|after_or_equal:order_date"
+      - name: total_amount
+        type: decimal
+        precision: 14
+        scale: 2
+        default: 0
+      - name: discount_amount
+        type: decimal
+        precision: 12
+        scale: 2
+        default: 0
+      - name: tax_amount
+        type: decimal
+        precision: 12
+        scale: 2
+        default: 0
+      - name: notes
+        type: text
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: Supplier
+        foreign_key: supplier_id
+      - type: belongsTo
+        model: User
+        foreign_key: created_by
+        name: creator
+      - type: hasMany
+        model: PurchaseOrderItem
+        name: items
+    computations:
+      - name: grand_total
+        type: accessor
+        formula: |
+          return $this->total_amount - $this->discount_amount + $this->tax_amount;
+      - name: is_editable
+        type: accessor
+        formula: |
+          return in_array($this->status, ['draft']);
+    scopes:
+      - name: pending
+        query: "whereIn('status', ['draft', 'sent', 'confirmed'])"
+
+  # ── 6. PurchaseOrderItem ────────────────────────────────────────────────────
+  - name: PurchaseOrderItem
+    table: purchase_order_items
+    fields:
+      - name: quantity_ordered
+        type: integer
+        validation: "required|integer|min:1"
+      - name: quantity_received
+        type: integer
+        default: 0
+        validation: "integer|min:0"
+      - name: unit_cost
+        type: decimal
+        precision: 12
+        scale: 2
+        validation: "required|numeric|min:0"
+      - name: discount_percent
+        type: decimal
+        precision: 5
+        scale: 2
+        default: 0
+        validation: "numeric|min:0|max:100"
+    relationships:
+      - type: belongsTo
+        model: PurchaseOrder
+        foreign_key: purchase_order_id
+      - type: belongsTo
+        model: Product
+        foreign_key: product_id
+    computations:
+      - name: line_total
+        type: accessor
+        formula: |
+          $discount = $this->unit_cost * ($this->discount_percent / 100);
+          return round(($this->unit_cost - $discount) * $this->quantity_ordered, 2);
+      - name: quantity_pending
+        type: accessor
+        formula: |
+          return max(0, $this->quantity_ordered - $this->quantity_received);

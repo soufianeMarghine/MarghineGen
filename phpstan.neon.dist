@@ -1,0 +1,13 @@
+parameters:
+    level: 3
+    paths:
+        - src
+        - tests
+    tmpDir: var/phpstan
+    treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        # Laravel's Application contract doesn't expose configurationIsCached() in type stubs
+        -
+            message: '/Call to an undefined method Illuminate\\Contracts\\Foundation\\Application::configurationIsCached/'
+            path: src/Console/Commands/PermissionsCheckCommand.php
+

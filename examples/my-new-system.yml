@@ -1,0 +1,187 @@
+project:
+  name: "CRM Management System"
+  description: "Customer relationship and sales pipeline management"
+  namespace: App
+  database: mysql
+
+settings:
+  api:
+    enabled: true
+    prefix: "api/v1"
+  auth:
+    driver: sanctum
+    guard: web
+  permissions:
+    guard: web
+    teams_enabled: false
+  generate:
+    models: true
+    migrations: true
+    controllers: true
+    services: true
+    requests: true
+    resources: true
+    policies: true
+    seeders: true
+    permissions_seeders: true
+    factories: true
+    tests: true
+    routes: true
+
+modules:
+  - name: Customer
+    table: customers
+    soft_deletes: true
+    fields:
+      - name: name
+        type: string
+        nullable: false
+        validation: "required|string|max:255"
+        searchable: true
+        sortable: true
+      - name: email
+        type: string
+        nullable: true
+        validation: "nullable|email|max:255"
+        searchable: true
+      - name: phone
+        type: string
+        nullable: true
+        validation: "nullable|string|max:30"
+      - name: company
+        type: string
+        nullable: true
+        validation: "nullable|string|max:255"
+      - name: status
+        type: enum
+        values: [lead, active, inactive]
+        default: lead
+        validation: "required|in:lead,active,inactive"
+        sortable: true
+      - name: owner_id
+        type: integer
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: User
+        foreign_key: owner_id
+        name: owner
+      - type: hasMany
+        model: Deal
+    scopes:
+      - name: active
+        query: "where('status', 'active')"
+    permissions:
+      super_roles: [super_admin]
+      matrix:
+        viewAny: [authenticated]
+        view: [authenticated]
+        create: [role:admin]
+        update: [owner_or_tenant, role:admin]
+        delete: [role:admin]
+
+  - name: Deal
+    table: deals
+    soft_deletes: true
+    fields:
+      - name: customer_id
+        type: integer
+        nullable: false
+      - name: title
+        type: string
+        nullable: false
+        validation: "required|string|max:255"
+        searchable: true
+      - name: stage
+        type: enum
+        values: [prospect, qualified, proposal, won, lost]
+        default: prospect
+        validation: "required|in:prospect,qualified,proposal,won,lost"
+        sortable: true
+      - name: amount
+        type: decimal
+        precision: 12
+        scale: 2
+        nullable: true
+        validation: "nullable|numeric|min:0"
+        sortable: true
+      - name: close_date
+        type: date
+        nullable: true
+        validation: "nullable|date"
+      - name: owner_id
+        type: integer
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: Customer
+        foreign_key: customer_id
+      - type: belongsTo
+        model: User
+        foreign_key: owner_id
+        name: owner
+      - type: hasMany
+        model: Activity
+    workflow:
+      enabled: true
+      status_field: stage
+      states: [prospect, qualified, proposal, won, lost]
+      initial: prospect
+      transitions:
+        - from: prospect
+          to: qualified
+        - from: qualified
+          to: proposal
+        - from: proposal
+          to: won
+        - from: proposal
+          to: lost
+    permissions:
+      super_roles: [super_admin]
+      matrix:
+        viewAny: [authenticated]
+        view: [authenticated]
+        create: [role:admin]
+        update: [owner_or_tenant, role:admin]
+        delete: [role:admin]
+
+  - name: Activity
+    table: activities
+    fields:
+      - name: deal_id
+        type: integer
+        nullable: false
+      - name: type
+        type: enum
+        values: [call, email, meeting, note]
+        default: note
+        validation: "required|in:call,email,meeting,note"
+      - name: subject
+        type: string
+        nullable: false
+        validation: "required|string|max:255"
+      - name: details
+        type: text
+        nullable: true
+      - name: happened_at
+        type: datetime
+        nullable: true
+        validation: "nullable|date"
+      - name: user_id
+        type: integer
+        nullable: true
+    relationships:
+      - type: belongsTo
+        model: Deal
+        foreign_key: deal_id
+      - type: belongsTo
+        model: User
+        foreign_key: user_id
+    permissions:
+      super_roles: [super_admin]
+      matrix:
+        viewAny: [authenticated]
+        view: [authenticated]
+        create: [authenticated]
+        update: [owner_or_tenant, role:admin]
+        delete: [role:admin]

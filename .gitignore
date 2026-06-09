@@ -1,0 +1,14 @@
+/vendor/
+/node_modules/
+/.phpunit.cache/
+/.pest/
+.env
+.env.*
+!.env.example
+*.log
+*.cache
+/output/
+/generated/
+composer.lock
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "vendor",
+        "var",
+        "storage",
+        "bootstrap/cache",
+        "tests/Fixtures/Golden"
+    ]
+}
